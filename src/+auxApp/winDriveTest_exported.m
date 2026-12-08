@@ -482,10 +482,6 @@ classdef winDriveTest_exported < matlab.apps.AppBase
             );
 
             app.defaultValues.waterfall.function = 'image';
-
-            if strcmp(app.mainApp.executionMode, 'webApp')
-                app.defaultValues.basemap = 'none';
-            end
         end
 
         %-----------------------------------------------------------------%

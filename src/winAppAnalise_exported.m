@@ -1756,19 +1756,15 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
 
             switch event.EventName
                 case 'onSimulationMode'
-                    [projectFolder, cacheFolder] = appEngine.util.Path(class.Constants.appName, app.rootFolder);
-                    simulationFolders = {cacheFolder, projectFolder};
+                    filePath = fullfile(app.rootFolder, 'resources', 'Simulation');
+                    listOfFiles = dir(filePath);
+                    fileName = {listOfFiles.name};
+                    fileName = fileName(endsWith(lower(fileName), '.bin'));
     
-                    for ii = 1:numel(simulationFolders)
-                        filePath = fullfile(simulationFolders{ii}, 'Simulation');
-                        fileList = dir(filePath);
-                        
-                        fileName = {fileList.name};
-                        fileName = fileName(endsWith(lower(fileName), '.bin'));
-    
-                        if ~isempty(fileName)
-                            break
-                        end
+                    if isempty(fileName)
+                        msgWarning = 'Nenhum arquivo de simulação foi identificado.';
+                        ui.Dialog(app.UIFigure, "warning", msgWarning);
+                        return
                     end
 
                 case 'onImportFilesFromPaths'

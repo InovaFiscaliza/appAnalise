@@ -129,6 +129,7 @@ classdef winRepoSFI_exported < matlab.apps.AppBase
             elToModify = {
                 app.State;
                 app.AxesToolbar;
+                app.LeftPanel;
                 app.AxesPopup;
                 app.tool_LayoutLeft;
                 app.AxesRestoreViewButton;
@@ -142,6 +143,7 @@ classdef winRepoSFI_exported < matlab.apps.AppBase
                 sendEventToHTMLSource(app.jsBackDoor, 'initializeComponents', { ...
                     struct('appName', appName, 'dataTag', app.State.UserData.id, 'selector', 'input', 'dropDownBackgroundColor', struct('items', 'rgba(183, 49, 44, 0.75)', 'selectedItem', 'rgb(108, 4, 4)')), ...
                     struct('appName', appName, 'dataTag', app.AxesToolbar.UserData.id, 'styleImportant', struct('borderTopLeftRadius', '0', 'borderTopRightRadius', '0')), ...
+                    struct('appName', appName, 'dataTag', app.LeftPanel.UserData.id, 'style', struct('borderRadius', '5px')), ...
                     struct('appName', appName, 'dataTag', app.AxesPopup.UserData.id, 'style', struct('pointerEvents', 'none')), ...
                     struct('appName', appName, 'dataTag', app.AxesPopup.UserData.id, 'selector', '.mwAlignmentNode', 'style', struct('height', '100%')), ...
                     ...
@@ -211,6 +213,8 @@ classdef winRepoSFI_exported < matlab.apps.AppBase
             if ~strcmp(app.mainApp.executionMode, 'webApp')
                 app.DockUndockButton.Enable = 1;
             end
+
+            app.LeftPanel.BorderColor = [0.8275 0.8275 0.8275];
 
             defaultBasemap = app.mainApp.General.plot.geographicAxes.basemap;
             if ismember(defaultBasemap, app.AxesBasemap.Items)
@@ -911,6 +915,7 @@ end
             % Create LeftPanel
             app.LeftPanel = uipanel(app.GridLayout);
             app.LeftPanel.AutoResizeChildren = 'off';
+            app.LeftPanel.BorderColor = [0.8275 0.8275 0.8275];
             app.LeftPanel.Layout.Row = [4 6];
             app.LeftPanel.Layout.Column = 2;
 
@@ -998,6 +1003,7 @@ end
 
             % Create ReceiverPanel
             app.ReceiverPanel = uipanel(app.LeftPanelGrid);
+            app.ReceiverPanel.AutoResizeChildren = 'off';
             app.ReceiverPanel.Layout.Row = 8;
             app.ReceiverPanel.Layout.Column = [1 5];
 

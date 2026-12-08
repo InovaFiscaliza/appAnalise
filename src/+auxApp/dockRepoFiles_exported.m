@@ -15,8 +15,8 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
         UITable2               matlab.ui.control.Table
         UITable2Label          matlab.ui.control.Label
         UITable2Icon           matlab.ui.control.Image
-        FilterPanel            matlab.ui.container.Panel
-        FilterGrid             matlab.ui.container.GridLayout
+        LeftPanel              matlab.ui.container.Panel
+        LeftPanelGrid          matlab.ui.container.GridLayout
         SearchButton           matlab.ui.control.Button
         Description            matlab.ui.control.EditField
         DescriptionLabel       matlab.ui.control.Label
@@ -87,6 +87,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             appName = class(app);
             elToModify = {
                 app.State;
+                app.LeftPanel;
                 app.PanelVisibilityButton;
                 app.DownloadButton;
                 app.FileDetailsButton;
@@ -97,7 +98,8 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             try
                 sendEventToHTMLSource(app.jsBackDoor, 'initializeComponents', { ...
                     struct('appName', appName, 'dataTag', app.State.UserData.id, 'selector', 'input', 'dropDownBackgroundColor', struct('items', 'rgba(183, 49, 44, 0.75)', 'selectedItem', 'rgb(108, 4, 4)')), ...
-                    struct('appName', appName, 'dataTag', app.PanelVisibilityButton.UserData.id, 'tooltip', struct('defaultPosition', 'top', 'textContent', 'Alterna visibilidade do painel à esquerda', 'zIndex', 901)), ... 
+                    struct('appName', appName, 'dataTag', app.LeftPanel.UserData.id, 'style', struct('borderRadius', '5px')), ...
+                    struct('appName', appName, 'dataTag', app.PanelVisibilityButton.UserData.id, 'tooltip', struct('defaultPosition', 'top', 'textContent', 'Alterna visibilidade do painel', 'zIndex', 901)), ... 
                     struct('appName', appName, 'dataTag', app.DownloadButton.UserData.id, 'tooltip', struct('defaultPosition', 'top', 'textContent', 'Download de arquivos', 'zIndex', 901)), ... 
                     struct('appName', appName, 'dataTag', app.FileDetailsButton.UserData.id, 'tooltip', struct('defaultPosition', 'top', 'textContent', 'Detalhes do arquivo selecionado', 'zIndex', 901)), ... 
                     struct('appName', appName, 'dataTag', app.UITable1.UserData.id, 'tableMultiline', struct('status', true, 'verticalCenter', false)) ...
@@ -699,28 +701,30 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.GridLayout.Padding = [20 20 20 20];
             app.GridLayout.BackgroundColor = [1 1 1];
 
-            % Create FilterPanel
-            app.FilterPanel = uipanel(app.GridLayout);
-            app.FilterPanel.Layout.Row = [1 5];
-            app.FilterPanel.Layout.Column = 1;
+            % Create LeftPanel
+            app.LeftPanel = uipanel(app.GridLayout);
+            app.LeftPanel.AutoResizeChildren = 'off';
+            app.LeftPanel.BorderColor = [0.8275 0.8275 0.8275];
+            app.LeftPanel.Layout.Row = [1 5];
+            app.LeftPanel.Layout.Column = 1;
 
-            % Create FilterGrid
-            app.FilterGrid = uigridlayout(app.FilterPanel);
-            app.FilterGrid.ColumnWidth = {22, 5, '1x', 10, '1x', 27};
-            app.FilterGrid.RowHeight = {92, 17, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, '1x', 34};
-            app.FilterGrid.ColumnSpacing = 0;
-            app.FilterGrid.RowSpacing = 5;
-            app.FilterGrid.BackgroundColor = [1 1 1];
+            % Create LeftPanelGrid
+            app.LeftPanelGrid = uigridlayout(app.LeftPanel);
+            app.LeftPanelGrid.ColumnWidth = {22, 5, '1x', 10, '1x', 27};
+            app.LeftPanelGrid.RowHeight = {92, 17, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, '1x', 34};
+            app.LeftPanelGrid.ColumnSpacing = 0;
+            app.LeftPanelGrid.RowSpacing = 5;
+            app.LeftPanelGrid.BackgroundColor = [1 1 1];
 
             % Create ModuleIcon
-            app.ModuleIcon = uiimage(app.FilterGrid);
+            app.ModuleIcon = uiimage(app.LeftPanelGrid);
             app.ModuleIcon.Layout.Row = 1;
             app.ModuleIcon.Layout.Column = 1;
             app.ModuleIcon.VerticalAlignment = 'top';
             app.ModuleIcon.ImageSource = 'library-24px.svg';
 
             % Create ModuleIntro
-            app.ModuleIntro = uilabel(app.FilterGrid);
+            app.ModuleIntro = uilabel(app.LeftPanelGrid);
             app.ModuleIntro.VerticalAlignment = 'top';
             app.ModuleIntro.WordWrap = 'on';
             app.ModuleIntro.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
@@ -730,7 +734,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.ModuleIntro.Text = {'<b>RF.Fusion</b>'; '<p style="padding: 2px; text-align: justify; font-size: 10px; color: gray; line-height: 13px">Centraliza a coleta, organiza e disponibiliza dados de monitoramento de espectro, integrando arquivos de estações remotas, fluxos de espectro e artefatos analíticos.</p>'};
 
             % Create StateLabel
-            app.StateLabel = uilabel(app.FilterGrid);
+            app.StateLabel = uilabel(app.LeftPanelGrid);
             app.StateLabel.VerticalAlignment = 'bottom';
             app.StateLabel.FontSize = 11;
             app.StateLabel.Layout.Row = 2;
@@ -738,7 +742,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.StateLabel.Text = 'UF:';
 
             % Create State
-            app.State = uidropdown(app.FilterGrid);
+            app.State = uidropdown(app.LeftPanelGrid);
             app.State.Items = {};
             app.State.ValueChangedFcn = createCallbackFcn(app, @onFilterValueChanged, true);
             app.State.FontSize = 11;
@@ -749,7 +753,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.State.Value = {};
 
             % Create LocationLabel
-            app.LocationLabel = uilabel(app.FilterGrid);
+            app.LocationLabel = uilabel(app.LeftPanelGrid);
             app.LocationLabel.VerticalAlignment = 'bottom';
             app.LocationLabel.FontSize = 11;
             app.LocationLabel.Layout.Row = 4;
@@ -757,7 +761,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.LocationLabel.Text = 'Localidade:';
 
             % Create Location
-            app.Location = uidropdown(app.FilterGrid);
+            app.Location = uidropdown(app.LeftPanelGrid);
             app.Location.Items = {};
             app.Location.Editable = 'on';
             app.Location.ValueChangedFcn = createCallbackFcn(app, @onFilterValueChanged, true);
@@ -768,7 +772,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.Location.Value = {};
 
             % Create ReceiverLabel
-            app.ReceiverLabel = uilabel(app.FilterGrid);
+            app.ReceiverLabel = uilabel(app.LeftPanelGrid);
             app.ReceiverLabel.VerticalAlignment = 'bottom';
             app.ReceiverLabel.FontSize = 11;
             app.ReceiverLabel.Layout.Row = 6;
@@ -776,7 +780,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.ReceiverLabel.Text = 'Sensor:';
 
             % Create Receiver
-            app.Receiver = uidropdown(app.FilterGrid);
+            app.Receiver = uidropdown(app.LeftPanelGrid);
             app.Receiver.Items = {};
             app.Receiver.Editable = 'on';
             app.Receiver.ValueChangedFcn = createCallbackFcn(app, @onFilterValueChanged, true);
@@ -787,7 +791,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.Receiver.Value = {};
 
             % Create PeriodBeginLabel
-            app.PeriodBeginLabel = uilabel(app.FilterGrid);
+            app.PeriodBeginLabel = uilabel(app.LeftPanelGrid);
             app.PeriodBeginLabel.VerticalAlignment = 'bottom';
             app.PeriodBeginLabel.FontSize = 11;
             app.PeriodBeginLabel.Layout.Row = 8;
@@ -795,7 +799,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.PeriodBeginLabel.Text = 'Período inicial:';
 
             % Create PeriodBegin
-            app.PeriodBegin = uidatepicker(app.FilterGrid);
+            app.PeriodBegin = uidatepicker(app.LeftPanelGrid);
             app.PeriodBegin.DisplayFormat = 'dd/MM/uuuu';
             app.PeriodBegin.ValueChangedFcn = createCallbackFcn(app, @onFilterValueChanged, true);
             app.PeriodBegin.FontSize = 11;
@@ -803,7 +807,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.PeriodBegin.Layout.Column = [1 3];
 
             % Create PeriodEndLabel
-            app.PeriodEndLabel = uilabel(app.FilterGrid);
+            app.PeriodEndLabel = uilabel(app.LeftPanelGrid);
             app.PeriodEndLabel.VerticalAlignment = 'bottom';
             app.PeriodEndLabel.FontSize = 11;
             app.PeriodEndLabel.Layout.Row = 8;
@@ -811,7 +815,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.PeriodEndLabel.Text = 'Período final:';
 
             % Create PeriodEnd
-            app.PeriodEnd = uidatepicker(app.FilterGrid);
+            app.PeriodEnd = uidatepicker(app.LeftPanelGrid);
             app.PeriodEnd.DisplayFormat = 'dd/MM/uuuu';
             app.PeriodEnd.ValueChangedFcn = createCallbackFcn(app, @onFilterValueChanged, true);
             app.PeriodEnd.FontSize = 11;
@@ -819,7 +823,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.PeriodEnd.Layout.Column = [5 6];
 
             % Create FreqStartLabel
-            app.FreqStartLabel = uilabel(app.FilterGrid);
+            app.FreqStartLabel = uilabel(app.LeftPanelGrid);
             app.FreqStartLabel.VerticalAlignment = 'bottom';
             app.FreqStartLabel.FontSize = 11;
             app.FreqStartLabel.Layout.Row = 10;
@@ -827,7 +831,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.FreqStartLabel.Text = 'Freq. inicial (MHz):';
 
             % Create FreqStart
-            app.FreqStart = uieditfield(app.FilterGrid, 'numeric');
+            app.FreqStart = uieditfield(app.LeftPanelGrid, 'numeric');
             app.FreqStart.Limits = [20 18000];
             app.FreqStart.ValueDisplayFormat = '%.3f';
             app.FreqStart.AllowEmpty = 'on';
@@ -838,7 +842,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.FreqStart.Value = [];
 
             % Create FreqStopLabel
-            app.FreqStopLabel = uilabel(app.FilterGrid);
+            app.FreqStopLabel = uilabel(app.LeftPanelGrid);
             app.FreqStopLabel.VerticalAlignment = 'bottom';
             app.FreqStopLabel.FontSize = 11;
             app.FreqStopLabel.Layout.Row = 10;
@@ -846,7 +850,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.FreqStopLabel.Text = 'Freq. final (MHz):';
 
             % Create FreqStop
-            app.FreqStop = uieditfield(app.FilterGrid, 'numeric');
+            app.FreqStop = uieditfield(app.LeftPanelGrid, 'numeric');
             app.FreqStop.Limits = [20 18000];
             app.FreqStop.ValueDisplayFormat = '%.3f';
             app.FreqStop.AllowEmpty = 'on';
@@ -857,7 +861,7 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.FreqStop.Value = [];
 
             % Create DescriptionLabel
-            app.DescriptionLabel = uilabel(app.FilterGrid);
+            app.DescriptionLabel = uilabel(app.LeftPanelGrid);
             app.DescriptionLabel.VerticalAlignment = 'bottom';
             app.DescriptionLabel.FontSize = 11;
             app.DescriptionLabel.Layout.Row = 12;
@@ -865,14 +869,14 @@ classdef dockRepoFiles_exported < matlab.apps.AppBase
             app.DescriptionLabel.Text = 'Descrição:';
 
             % Create Description
-            app.Description = uieditfield(app.FilterGrid, 'text');
+            app.Description = uieditfield(app.LeftPanelGrid, 'text');
             app.Description.ValueChangedFcn = createCallbackFcn(app, @onFilterValueChanged, true);
             app.Description.FontSize = 11;
             app.Description.Layout.Row = 13;
             app.Description.Layout.Column = [1 6];
 
             % Create SearchButton
-            app.SearchButton = uibutton(app.FilterGrid, 'push');
+            app.SearchButton = uibutton(app.LeftPanelGrid, 'push');
             app.SearchButton.ButtonPushedFcn = createCallbackFcn(app, @onSearchButtonClicked, true);
             app.SearchButton.Icon = 'search-20px-white.svg';
             app.SearchButton.BackgroundColor = [0 0.451 0.7412];

@@ -220,18 +220,17 @@ classdef dockFlowMerge_exported < matlab.apps.AppBase
             app.ModuleTitle.VerticalAlignment = 'top';
             app.ModuleTitle.WordWrap = 'on';
             app.ModuleTitle.FontSize = 15;
-            app.ModuleTitle.FontColor = [0 0.4471 0.7412];
+            app.ModuleTitle.FontColor = [0 0.1294 0.2392];
             app.ModuleTitle.Layout.Row = 1;
             app.ModuleTitle.Layout.Column = [1 4];
             app.ModuleTitle.Interpreter = 'html';
-            app.ModuleTitle.Text = {'<b>Mesclagem de fluxos espectrais</b>'; '<font style="color: gray; font-size: 11px;">Combine fluxos compatíveis por canal coincidente ou faixas de frequência adjacentes, respeitando os requisitos de cada tipo de mesclagem.</font>'};
+            app.ModuleTitle.Text = {'<b>Mesclagem de fluxos espectrais</b>'; '<font style="font-size: 11px;">Combine fluxos compatíveis por canal coincidente ou faixas de frequência adjacentes, respeitando os requisitos de cada tipo de mesclagem.</font>'};
 
             % Create FlowTreeLabel
             app.FlowTreeLabel = uilabel(app.GridLayout);
             app.FlowTreeLabel.VerticalAlignment = 'bottom';
             app.FlowTreeLabel.FontSize = 11;
-            app.FlowTreeLabel.FontWeight = 'bold';
-            app.FlowTreeLabel.FontColor = [0 0.451 0.7412];
+            app.FlowTreeLabel.FontColor = [0 0.1294 0.2392];
             app.FlowTreeLabel.Layout.Row = 3;
             app.FlowTreeLabel.Layout.Column = 1;
             app.FlowTreeLabel.Text = 'Fluxos espectrais';
@@ -248,14 +247,14 @@ classdef dockFlowMerge_exported < matlab.apps.AppBase
             app.MergeAnalysisLabel = uilabel(app.GridLayout);
             app.MergeAnalysisLabel.VerticalAlignment = 'bottom';
             app.MergeAnalysisLabel.FontSize = 11;
-            app.MergeAnalysisLabel.FontWeight = 'bold';
-            app.MergeAnalysisLabel.FontColor = [0 0.451 0.7412];
+            app.MergeAnalysisLabel.FontColor = [0 0.1294 0.2392];
             app.MergeAnalysisLabel.Layout.Row = 3;
             app.MergeAnalysisLabel.Layout.Column = 3;
             app.MergeAnalysisLabel.Text = 'Análise acerca de possível mesclagem';
 
             % Create MergeAnalysisPanel
             app.MergeAnalysisPanel = uipanel(app.GridLayout);
+            app.MergeAnalysisPanel.AutoResizeChildren = 'off';
             app.MergeAnalysisPanel.Layout.Row = 5;
             app.MergeAnalysisPanel.Layout.Column = [3 4];
 
