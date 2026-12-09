@@ -3,7 +3,7 @@ classdef (Abstract) Constants
     properties (Constant)
         %-----------------------------------------------------------------%
         appName = 'appAnalise'
-        appVersion = '2.02.0'
+        appVersion = '2.02.1'
 
         windowSize = [1244, 660]
         windowMinSize = [950, 660]

@@ -1121,7 +1121,7 @@ classdef winSignalAnalysis_exported < matlab.apps.AppBase
 
             catch ME
                 app.StationID.Value = num2str(specData.UserData.Emissions.Classification(emissionIdx).UserModified.Station);
-                ui.Dialog(app.UIFigure, 'warning', getReport(ME));
+                ui.Dialog(app.UIFigure, 'warning', ME.message);
             end
             
         end
