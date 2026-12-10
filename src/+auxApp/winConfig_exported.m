@@ -42,6 +42,10 @@ classdef winConfig_exported < matlab.apps.AppBase
         mergeAntenna                 matlab.ui.control.CheckBox
         mergeDataType                matlab.ui.control.CheckBox
         mergeLabel1                  matlab.ui.control.Label
+        SortMethod                   matlab.ui.control.DropDown
+        SortMethodLabel              matlab.ui.control.Label
+        InputType                    matlab.ui.control.DropDown
+        InputTypeLabel               matlab.ui.control.Label
         configAnalysisRefresh        matlab.ui.control.Image
         configAnalysisLabel1         matlab.ui.control.Label
         SubTab3                      matlab.ui.container.Tab
@@ -183,6 +187,10 @@ classdef winConfig_exported < matlab.apps.AppBase
                     catch
                     end
 
+                    if ~strcmp(app.mainApp.executionMode, 'webApp')
+                        app.InputType.Enable = "on";
+                    end
+
                     updatePanel_Analysis(app)
 
                 case 3
@@ -215,7 +223,7 @@ classdef winConfig_exported < matlab.apps.AppBase
             projectGeneral  = jsondecode(fileread(projectFilePath));
 
             app.defaultValues = struct('elevation', projectGeneral.elevation, ...
-                                       'Merge',     projectGeneral.context.FILE.spectrumConsolidationPolicy, ...
+                                       'FILE',      projectGeneral.context.FILE, ...
                                        'Channel',   projectGeneral.context.PLAYBACK.channel, ...
                                        'Detection', projectGeneral.context.PLAYBACK.detection, ...
                                        'Plot',      projectGeneral.plot, ...
@@ -259,6 +267,10 @@ classdef winConfig_exported < matlab.apps.AppBase
     methods (Access = private)
         %-----------------------------------------------------------------%
         function updatePanel_Analysis(app)
+            % FILE
+            app.InputType.Value   = app.mainApp.General.context.FILE.input;
+            app.SortMethod.Value  = app.mainApp.General.context.FILE.sortMethod;
+
             % Mesclagem de fluxos espectrais
             switch app.mainApp.General.context.FILE.spectrumConsolidationPolicy.dataTypePolicy
                 case 'keep';   app.mergeDataType.Value = 0;
@@ -324,7 +336,7 @@ classdef winConfig_exported < matlab.apps.AppBase
         function editionFlag = checkEdition(app, tabName)
             editionFlag   = false;
             currentValues = struct('elevation', app.mainApp.General.elevation, ...
-                                   'Merge',     app.mainApp.General.context.FILE.spectrumConsolidationPolicy, ...
+                                   'FILE',      app.mainApp.General.context.FILE, ...
                                    'Channel',   app.mainApp.General.context.PLAYBACK.channel, ...
                                    'Detection', app.mainApp.General.context.PLAYBACK.detection, ...
                                    'Plot',      app.mainApp.General.plot, ...
@@ -497,7 +509,7 @@ classdef winConfig_exported < matlab.apps.AppBase
                 return
 
             else
-                app.mainApp.General.context.FILE.spectrumConsolidationPolicy = app.defaultValues.Merge;                    
+                app.mainApp.General.context.FILE = app.defaultValues.FILE;
                 app.mainApp.General.context.PLAYBACK.channel = app.defaultValues.Channel;
                 app.mainApp.General.context.PLAYBACK.detection = app.defaultValues.Detection;
                 app.mainApp.General.elevation = app.defaultValues.elevation;
@@ -509,11 +521,18 @@ classdef winConfig_exported < matlab.apps.AppBase
 
         end
 
-        % Value changed function: InitialBW_kHz, channelManualMode, 
-        % ...and 8 other components
+        % Value changed function: InitialBW_kHz, InputType, SortMethod, 
+        % ...and 9 other components
         function onAnalysisParameterValueChanged(app, event)
             
             switch event.Source
+                case app.InputType
+                    app.mainApp.General.context.FILE.input = app.InputType.Value;
+
+                case app.SortMethod
+                    app.mainApp.General.context.FILE.sortMethod = app.SortMethod.Value;
+                    ipcMainMatlabCallsHandler(app.mainApp, app, 'onFileSortMethodChanged')
+
                 case {app.mergeDataType, app.mergeAntenna, app.mergeDistance}                    
                     switch app.mergeDataType.Value
                         case 0; DataTypeStatus = 'keep';
@@ -552,7 +571,7 @@ classdef winConfig_exported < matlab.apps.AppBase
                     app.mainApp.General.elevation.provider = app.elevationAPIServer.Value;
             end
 
-            app.mainApp.General_I.context.FILE.spectrumConsolidationPolicy = app.mainApp.General.context.FILE.spectrumConsolidationPolicy;
+            app.mainApp.General_I.context.FILE = app.mainApp.General.context.FILE;
             app.mainApp.General_I.context.PLAYBACK.channel = app.mainApp.General.context.PLAYBACK.channel;
             app.mainApp.General_I.context.PLAYBACK.detection = app.mainApp.General.context.PLAYBACK.detection;
             app.mainApp.General_I.elevation = app.mainApp.General.elevation;
@@ -879,7 +898,7 @@ classdef winConfig_exported < matlab.apps.AppBase
             % Create SubGrid2
             app.SubGrid2 = uigridlayout(app.SubTab2);
             app.SubGrid2.ColumnWidth = {'1x', 22};
-            app.SubGrid2.RowHeight = {17, 184, 22, 120, 22, '1x'};
+            app.SubGrid2.RowHeight = {17, 238, 22, 74, 22, '1x'};
             app.SubGrid2.RowSpacing = 5;
             app.SubGrid2.BackgroundColor = [1 1 1];
 
@@ -889,7 +908,7 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.configAnalysisLabel1.FontSize = 10;
             app.configAnalysisLabel1.Layout.Row = 1;
             app.configAnalysisLabel1.Layout.Column = 1;
-            app.configAnalysisLabel1.Text = 'LEITURA DOS ARQUIVOS + IDENTIFICAÇÃO AUTOMÁTICA DE CANAIS E EMISSÕES';
+            app.configAnalysisLabel1.Text = 'PROCESSO DE LEITURA DOS ARQUIVOS + IDENTIFICAÇÃO AUTOMÁTICA DE CANAIS E EMISSÕES';
 
             % Create configAnalysisRefresh
             app.configAnalysisRefresh = uiimage(app.SubGrid2);
@@ -910,12 +929,49 @@ classdef winConfig_exported < matlab.apps.AppBase
 
             % Create analysis_FileGrid
             app.analysis_FileGrid = uigridlayout(app.analysis_FilePanel);
-            app.analysis_FileGrid.ColumnWidth = {10, 100, '1x'};
-            app.analysis_FileGrid.RowHeight = {17, 17, 17, 22, 22, 1, 17, 17};
+            app.analysis_FileGrid.ColumnWidth = {10, 100, 10, 110, 10, 110, 10, '1x'};
+            app.analysis_FileGrid.RowHeight = {17, 22, 22, 17, 17, 22, 22, 1, 17, 17};
             app.analysis_FileGrid.ColumnSpacing = 0;
             app.analysis_FileGrid.RowSpacing = 5;
             app.analysis_FileGrid.Padding = [10 10 10 8];
             app.analysis_FileGrid.BackgroundColor = [1 1 1];
+
+            % Create InputTypeLabel
+            app.InputTypeLabel = uilabel(app.analysis_FileGrid);
+            app.InputTypeLabel.VerticalAlignment = 'bottom';
+            app.InputTypeLabel.FontSize = 11;
+            app.InputTypeLabel.Layout.Row = 1;
+            app.InputTypeLabel.Layout.Column = [1 2];
+            app.InputTypeLabel.Text = 'Entrada:';
+
+            % Create InputType
+            app.InputType = uidropdown(app.analysis_FileGrid);
+            app.InputType.Items = {'file', 'folder'};
+            app.InputType.ValueChangedFcn = createCallbackFcn(app, @onAnalysisParameterValueChanged, true);
+            app.InputType.Enable = 'off';
+            app.InputType.FontSize = 11;
+            app.InputType.BackgroundColor = [1 1 1];
+            app.InputType.Layout.Row = 2;
+            app.InputType.Layout.Column = [1 2];
+            app.InputType.Value = 'file';
+
+            % Create SortMethodLabel
+            app.SortMethodLabel = uilabel(app.analysis_FileGrid);
+            app.SortMethodLabel.VerticalAlignment = 'bottom';
+            app.SortMethodLabel.FontSize = 11;
+            app.SortMethodLabel.Layout.Row = 1;
+            app.SortMethodLabel.Layout.Column = 4;
+            app.SortMethodLabel.Text = 'Visualização árvore:';
+
+            % Create SortMethod
+            app.SortMethod = uidropdown(app.analysis_FileGrid);
+            app.SortMethod.Items = {'ARQUIVO', 'SENSOR', 'FLUXO ESPECTRAL'};
+            app.SortMethod.ValueChangedFcn = createCallbackFcn(app, @onAnalysisParameterValueChanged, true);
+            app.SortMethod.FontSize = 11;
+            app.SortMethod.BackgroundColor = [1 1 1];
+            app.SortMethod.Layout.Row = 2;
+            app.SortMethod.Layout.Column = [4 6];
+            app.SortMethod.Value = 'ARQUIVO';
 
             % Create mergeLabel1
             app.mergeLabel1 = uilabel(app.analysis_FileGrid);
@@ -923,8 +979,8 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.mergeLabel1.WordWrap = 'on';
             app.mergeLabel1.FontSize = 11;
             app.mergeLabel1.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
-            app.mergeLabel1.Layout.Row = 1;
-            app.mergeLabel1.Layout.Column = [1 3];
+            app.mergeLabel1.Layout.Row = 3;
+            app.mergeLabel1.Layout.Column = [1 8];
             app.mergeLabel1.Text = 'Metadados a serem ignorados na mesclagem de fluxos espectrais:';
 
             % Create mergeDataType
@@ -933,7 +989,7 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.mergeDataType.Text = 'DataType';
             app.mergeDataType.FontSize = 11;
             app.mergeDataType.FontColor = [0.149 0.149 0.149];
-            app.mergeDataType.Layout.Row = 2;
+            app.mergeDataType.Layout.Row = 4;
             app.mergeDataType.Layout.Column = 2;
             app.mergeDataType.Value = true;
 
@@ -943,7 +999,7 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.mergeAntenna.Text = 'Antenna';
             app.mergeAntenna.FontSize = 11;
             app.mergeAntenna.FontColor = [0.149 0.149 0.149];
-            app.mergeAntenna.Layout.Row = 3;
+            app.mergeAntenna.Layout.Row = 5;
             app.mergeAntenna.Layout.Column = 2;
 
             % Create mergeLabel2
@@ -952,8 +1008,8 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.mergeLabel2.WordWrap = 'on';
             app.mergeLabel2.FontSize = 11;
             app.mergeLabel2.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
-            app.mergeLabel2.Layout.Row = 4;
-            app.mergeLabel2.Layout.Column = [1 3];
+            app.mergeLabel2.Layout.Row = 6;
+            app.mergeLabel2.Layout.Column = [1 8];
             app.mergeLabel2.Text = 'Distância máxima permitida entre pontos de monitoração em arquivos diferentes para mesclar fluxos espectrais (em metros):';
 
             % Create mergeDistance
@@ -965,7 +1021,7 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.mergeDistance.ValueChangedFcn = createCallbackFcn(app, @onAnalysisParameterValueChanged, true);
             app.mergeDistance.FontSize = 11;
             app.mergeDistance.FontColor = [0.149 0.149 0.149];
-            app.mergeDistance.Layout.Row = 5;
+            app.mergeDistance.Layout.Row = 7;
             app.mergeDistance.Layout.Column = [1 2];
             app.mergeDistance.Value = 100;
 
@@ -975,8 +1031,8 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.channelManualMode.Text = 'Não identificar automaticamente canais relacionados aos fluxos espectrais na leitura de arquivos.';
             app.channelManualMode.FontSize = 11;
             app.channelManualMode.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
-            app.channelManualMode.Layout.Row = 7;
-            app.channelManualMode.Layout.Column = [1 3];
+            app.channelManualMode.Layout.Row = 9;
+            app.channelManualMode.Layout.Column = [1 8];
 
             % Create emissionClassification
             app.emissionClassification = uicheckbox(app.analysis_FileGrid);
@@ -984,8 +1040,8 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.emissionClassification.Text = 'Tornar obrigatória a identificação das emissões inicialmente classificadas como "Pendente identificação".';
             app.emissionClassification.FontSize = 11;
             app.emissionClassification.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
-            app.emissionClassification.Layout.Row = 8;
-            app.emissionClassification.Layout.Column = [1 3];
+            app.emissionClassification.Layout.Row = 10;
+            app.emissionClassification.Layout.Column = [1 8];
             app.emissionClassification.Value = true;
 
             % Create configAnalysisLabel2
@@ -1006,8 +1062,8 @@ classdef winConfig_exported < matlab.apps.AppBase
 
             % Create analysis_GraphicsGrid
             app.analysis_GraphicsGrid = uigridlayout(app.analysis_GraphicsPanel);
-            app.analysis_GraphicsGrid.ColumnWidth = {110, '1x'};
-            app.analysis_GraphicsGrid.RowHeight = {17, 22, 22, 22};
+            app.analysis_GraphicsGrid.ColumnWidth = {110, 110, 110};
+            app.analysis_GraphicsGrid.RowHeight = {26, 22};
             app.analysis_GraphicsGrid.RowSpacing = 5;
             app.analysis_GraphicsGrid.Padding = [10 10 10 8];
             app.analysis_GraphicsGrid.BackgroundColor = [1 1 1];
@@ -1015,10 +1071,11 @@ classdef winConfig_exported < matlab.apps.AppBase
             % Create yOccupancyScaleLabel
             app.yOccupancyScaleLabel = uilabel(app.analysis_GraphicsGrid);
             app.yOccupancyScaleLabel.VerticalAlignment = 'bottom';
+            app.yOccupancyScaleLabel.WordWrap = 'on';
             app.yOccupancyScaleLabel.FontSize = 11;
             app.yOccupancyScaleLabel.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
             app.yOccupancyScaleLabel.Layout.Row = 1;
-            app.yOccupancyScaleLabel.Layout.Column = [1 2];
+            app.yOccupancyScaleLabel.Layout.Column = 1;
             app.yOccupancyScaleLabel.Text = 'Escala de ocupação do plot:';
 
             % Create yOccupancyScale
@@ -1038,9 +1095,9 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.InitialBW_kHzLabel.WordWrap = 'on';
             app.InitialBW_kHzLabel.FontSize = 11;
             app.InitialBW_kHzLabel.FontColor = [0.129411764705882 0.129411764705882 0.129411764705882];
-            app.InitialBW_kHzLabel.Layout.Row = 3;
-            app.InitialBW_kHzLabel.Layout.Column = [1 2];
-            app.InitialBW_kHzLabel.Text = 'Largura de emissão em kHz para emissão criada pelo método "DataTip":';
+            app.InitialBW_kHzLabel.Layout.Row = 1;
+            app.InitialBW_kHzLabel.Layout.Column = [2 3];
+            app.InitialBW_kHzLabel.Text = {'Largura de emissão em kHz '; 'quando criada por "DataTip":'};
 
             % Create InitialBW_kHz
             app.InitialBW_kHz = uispinner(app.analysis_GraphicsGrid);
@@ -1051,8 +1108,8 @@ classdef winConfig_exported < matlab.apps.AppBase
             app.InitialBW_kHz.ValueChangedFcn = createCallbackFcn(app, @onAnalysisParameterValueChanged, true);
             app.InitialBW_kHz.FontSize = 11;
             app.InitialBW_kHz.FontColor = [0.149 0.149 0.149];
-            app.InitialBW_kHz.Layout.Row = 4;
-            app.InitialBW_kHz.Layout.Column = 1;
+            app.InitialBW_kHz.Layout.Row = 2;
+            app.InitialBW_kHz.Layout.Column = 2;
 
             % Create configAnalysisLabel3
             app.configAnalysisLabel3 = uilabel(app.SubGrid2);

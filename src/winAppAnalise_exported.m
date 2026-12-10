@@ -27,7 +27,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
         SubGrid1                 matlab.ui.container.GridLayout
         FileTreeCollapse         matlab.ui.control.Image
         FileTreeExpand           matlab.ui.control.Image
-        FileSortMethod           matlab.ui.control.DropDown
+        FileSortMethodSelector   matlab.ui.control.DropDown
         FileSortMethodIcon       matlab.ui.control.Image
         FileModuleInfo           matlab.ui.control.Label
         SubTab2                  matlab.ui.container.Tab
@@ -286,9 +286,9 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
                                         ipcMainMatlabCallAuxiliarApp(app, 'RFDATAHUB', 'MATLAB', eventName)
 
                                     case 'onFileSortMethodChanged'
-                                        if ~strcmp(app.FileSortMethod.Value, app.General.context.FILE.sortMethod)
-                                            app.FileSortMethod.Value = app.General.context.FILE.sortMethod;
-                                            onFileSortMethodValueChanged(app)
+                                        if ~strcmp(app.FileSortMethodSelector.Value, app.General.context.FILE.sortMethod)
+                                            app.FileSortMethodSelector.Value = app.General.context.FILE.sortMethod;
+                                            onFileSortMethodSelectorValueChanged(app)
                                         end
 
                                     otherwise
@@ -835,7 +835,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
         %-----------------------------------------------------------------%
         function applyInitialLayout(app)
             updateWarningLampVisibility(app)
-            app.FileSortMethod.Value = app.General.context.FILE.sortMethod;
+            app.FileSortMethodSelector.Value = app.General.context.FILE.sortMethod;
         end
     end
 
@@ -933,7 +933,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
 
                 referenceTable = buildSpectrumReferenceTable(app.metaData, app.General, true);
 
-                switch app.FileSortMethod.Value
+                switch app.FileSortMethodSelector.Value
                     case 'ARQUIVO' % Ordenação "ARQUIVO >> SENSOR >> FLUXO ESPECTRAL"
                         referenceTable = sortrows(referenceTable, {'File', 'Receiver', 'FreqStart', 'FreqStop', 'IsOccupancyFlow', 'BeginTime'});
                         [uniqueFiles, ~, fileGroupIdxs] = unique(referenceTable.File, 'stable');
@@ -1699,7 +1699,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
                         fileIdx  = referenceTable.fileIdx(kk);
                         flowIdxs = referenceTable.flowIdxs{kk};
         
-                        if (strcmp(app.FileSortMethod.Value, 'ARQUIVO') && referenceTable.level(kk) == 1) || isequal(referenceTable.flowIdxs{kk}, 1:numel(app.metaData(fileIdx).Data))
+                        if (strcmp(app.FileSortMethodSelector.Value, 'ARQUIVO') && referenceTable.level(kk) == 1) || isequal(referenceTable.flowIdxs{kk}, 1:numel(app.metaData(fileIdx).Data))
                             delete(app.metaData(fileIdx))
                             app.metaData(fileIdx) = [];
         
@@ -1730,8 +1730,8 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
 
         end
 
-        % Value changed function: FileSortMethod
-        function onFileSortMethodValueChanged(app, event)
+        % Value changed function: FileSortMethodSelector
+        function onFileSortMethodSelectorValueChanged(app, event)
             
             buildFileTree(app)
 
@@ -1752,6 +1752,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
         % Image clicked function: tool_ReadFiles
         function onFilteTreeAddRequested(app, event)
 
+            fileFullName = {};
             hasReadNewFiles = false;
 
             switch event.EventName
@@ -1766,6 +1767,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
                         ui.Dialog(app.UIFigure, "warning", msgWarning);
                         return
                     end
+                    fileFullName = fullfile(filePath, fileName);
 
                 case 'onImportFilesFromPaths'
                     fileFullPaths = event.FilePaths;
@@ -1777,17 +1779,38 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
                     [filePath, fileName, fileExt] = fileparts(fileFullPaths);
                     filePath = filePath{1};
                     fileName = strcat(fileName, fileExt);
+                    fileFullName = fullfile(filePath, fileName);
 
                 case 'ImageClicked'
-                    [~, filePath, ~, fileName] = ui.Dialog(app.UIFigure, 'uigetfile', '', {'*.bin;*.dbm;*.mat', 'Binários (*.bin,*.dbm,*.mat)'; '*.csv;*.sm1809', 'Textuais (*.csv,*.sm1809)'}, app.General.fileFolder.lastVisited, {'MultiSelect', 'on'});
+                    switch app.General.context.FILE.input
+                        case 'file'
+                            [~, filePath, ~, fileName] = ui.Dialog(app.UIFigure, 'uigetfile', '', {'*.bin;*.dbm;*.mat', 'Binários (*.bin,*.dbm,*.mat)'; '*.csv;*.sm1809', 'Textuais (*.csv,*.sm1809)'}, app.General.fileFolder.lastVisited, {'MultiSelect', 'on'});
+                
+                            if isempty(fileName)
+                                return
+                            elseif ~iscell(fileName)
+                                fileName = {fileName};
+                            end
+                            pathList = fullfile(filePath, fileName);
     
-                    if isempty(fileName)
-                        return
-                    elseif ~iscell(fileName)
-                        fileName = {fileName};
+                        case 'folder'
+                            filePath = uigetdir(app.General.fileFolder.lastVisited);
+                            figure(app.UIFigure)
+        
+                            if isequal(filePath, 0)
+                                return
+                            end
+                            pathList = {filePath};
                     end
-    
+
+                    [fileFullName, fileName] = util.getFilesFromPathList(pathList, app.General.fileFolder.tempPath, {'.bin', '.dbm', '.mat', '.csv', '.sm1809'});
                     updateLastVisitedFolder(app, filePath)
+            end
+
+            if isempty(fileFullName)
+                msgWarning = 'Não foi identificado arquivo em um dos formatos esperados.';
+                ui.Dialog(app.UIFigure, "warning", msgWarning);
+                return
             end
 
             d = ui.Dialog(app.UIFigure, 'progressdlg', 'Em andamento a leitura de metadados do(s) arquivo(s) selecionado(s).', 'Cancelable', 'on');
@@ -1795,7 +1818,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
             repeteadFiles = {};
             errorMsg = {};
 
-            for ii = 1:numel(fileName)
+            for ii = 1:numel(fileFullName)
                 if d.CancelRequested
                     break
                 end
@@ -1807,8 +1830,7 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
                     continue
                 end
 
-                fileFullPath = fullfile(filePath, fileName{ii});
-                [app.metaData, msg] = importFile(app.metaData, fileFullPath, app.projectData, app.General, app.specData);
+                [app.metaData, msg] = importFile(app.metaData, fileFullName{ii}, app.projectData, app.General, app.specData);
                 
                 if isempty(msg)
                     hasReadNewFiles = true;
@@ -2079,15 +2101,15 @@ classdef winAppAnalise_exported < matlab.apps.AppBase
             app.FileSortMethodIcon.Layout.Column = 1;
             app.FileSortMethodIcon.ImageSource = fullfile(pathToMLAPP, 'resources', 'Icons', 'sort_az_ascending.png');
 
-            % Create FileSortMethod
-            app.FileSortMethod = uidropdown(app.SubGrid1);
-            app.FileSortMethod.Items = {'ARQUIVO', 'SENSOR', 'FLUXO ESPECTRAL'};
-            app.FileSortMethod.ValueChangedFcn = createCallbackFcn(app, @onFileSortMethodValueChanged, true);
-            app.FileSortMethod.FontSize = 10;
-            app.FileSortMethod.BackgroundColor = [0.9804 0.9804 0.9804];
-            app.FileSortMethod.Layout.Row = 2;
-            app.FileSortMethod.Layout.Column = 2;
-            app.FileSortMethod.Value = 'FLUXO ESPECTRAL';
+            % Create FileSortMethodSelector
+            app.FileSortMethodSelector = uidropdown(app.SubGrid1);
+            app.FileSortMethodSelector.Items = {'ARQUIVO', 'SENSOR', 'FLUXO ESPECTRAL'};
+            app.FileSortMethodSelector.ValueChangedFcn = createCallbackFcn(app, @onFileSortMethodSelectorValueChanged, true);
+            app.FileSortMethodSelector.FontSize = 10;
+            app.FileSortMethodSelector.BackgroundColor = [0.9804 0.9804 0.9804];
+            app.FileSortMethodSelector.Layout.Row = 2;
+            app.FileSortMethodSelector.Layout.Column = 2;
+            app.FileSortMethodSelector.Value = 'FLUXO ESPECTRAL';
 
             % Create FileTreeExpand
             app.FileTreeExpand = uiimage(app.SubGrid1);
